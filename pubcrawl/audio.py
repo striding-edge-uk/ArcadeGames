@@ -5,6 +5,7 @@ short effects and a few original jingles.  If no audio device exists (or numpy
 fails) every call silently does nothing, so the game never crashes over sound.
 """
 import io
+import os
 import wave
 
 import pygame
@@ -133,6 +134,34 @@ def _build():
     return s
 
 
+WAV_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_wav")
+
+
+def _write_wav(path, arr):
+    data = (np.clip(arr, -1, 1) * 32000).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(data.tobytes())
+
+
+def export_wavs(directory=WAV_DIR):
+    """Pre-render every sound to a WAV file (done at web-build time, so the browser
+    needs neither numpy nor start-up synthesis time)."""
+    os.makedirs(directory, exist_ok=True)
+    for name, arr in _build().items():
+        _write_wav(os.path.join(directory, name + ".wav"), arr)
+
+
+def _load_prerendered():
+    names = ["pickup_a", "pickup_b", "power", "eat", "death", "coin", "bonus", "extralife", "blip",
+             "select", "clear", "bell", "start", "loop_normal", "loop_scared", "loop_eyes"]
+    if not os.path.exists(os.path.join(WAV_DIR, "start.wav")):
+        return None
+    return {n: pygame.mixer.Sound(os.path.join(WAV_DIR, n + ".wav")) for n in names}
+
+
 class Audio:
     LOOPS = ("loop_normal", "loop_scared", "loop_eyes")
 
@@ -142,8 +171,6 @@ class Audio:
         self.volume = volume
         self._loop_name = None
         try:
-            if np is None:
-                raise RuntimeError("numpy missing")
             if not pygame.mixer.get_init():
                 pygame.mixer.init(frequency=RATE, size=-16, channels=1, buffer=512)
             freq, size, ch = pygame.mixer.get_init()
@@ -151,7 +178,11 @@ class Audio:
                 pygame.mixer.quit()
                 pygame.mixer.init(frequency=RATE, size=-16, channels=1, buffer=512)
             pygame.mixer.set_num_channels(8)
-            self.sounds = {k: _to_sound(v) for k, v in _build().items()}
+            self.sounds = _load_prerendered()
+            if self.sounds is None:                     # desktop / Pi: synthesise at start-up
+                if np is None:
+                    raise RuntimeError("numpy missing")
+                self.sounds = {k: _to_sound(v) for k, v in _build().items()}
             self.loop_channel = pygame.mixer.Channel(7)
             self.ok = True
             self.set_volume(volume)

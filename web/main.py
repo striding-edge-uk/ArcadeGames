@@ -1,8 +1,3 @@
-# /// script
-# dependencies = [
-#     "numpy",
-# ]
-# ///
 """PUB CRAWL - browser entry point (pygbag / WebAssembly).
 
 Same game code as the cabinet; only this async loop, localStorage persistence and the

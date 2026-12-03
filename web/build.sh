@@ -9,7 +9,10 @@ rm -rf "$APP"; mkdir -p "$APP"
 cp "$ROOT/web/main.py" "$APP/main.py"
 cp "$ROOT/config.json" "$APP/config.json"
 cp -r "$ROOT/pubcrawl" "$APP/pubcrawl"; find "$APP" -name __pycache__ -prune -exec rm -rf {} +; rm -f "$APP/pubcrawl/selftest.py"
-python3 -m pip install --quiet pygbag
+python3 -m pip install --quiet pygbag numpy pygame
+# pre-render the sounds so the browser needs no numpy and no start-up synthesis
+SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy PYTHONPATH="$ROOT" python3 -c "from pubcrawl.audio import export_wavs; export_wavs('$APP/pubcrawl/_wav')"
+ls "$APP/pubcrawl/_wav" | wc -l
 if [[ "${1:-}" == "--serve" ]]; then
   python3 -m pygbag "$APP"
 else
