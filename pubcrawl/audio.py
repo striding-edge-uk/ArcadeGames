@@ -4,7 +4,12 @@ Square / triangle / noise voices (a nod to old arcade chips) are combined into
 short effects and a few original jingles.  If no audio device exists (or numpy
 fails) every call silently does nothing, so the game never crashes over sound.
 """
+import io
+import wave
+
 import pygame
+
+from .platform_info import WEB
 
 try:
     import numpy as np
@@ -78,9 +83,18 @@ def mix(*arrs):
 
 
 def _to_sound(arr):
+    """Wrap samples as an in-memory WAV: works everywhere (pygame.sndarray is
+    unreliable in the browser build) and survives any mixer format."""
     arr = np.clip(arr, -1, 1)
     data = (arr * 32000).astype(np.int16)
-    return pygame.sndarray.make_sound(data)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(data.tobytes())
+    buf.seek(0)
+    return pygame.mixer.Sound(file=buf)
 
 
 def _build():
@@ -133,7 +147,7 @@ class Audio:
             if not pygame.mixer.get_init():
                 pygame.mixer.init(frequency=RATE, size=-16, channels=1, buffer=512)
             freq, size, ch = pygame.mixer.get_init()
-            if ch != 1 or freq != RATE:  # driver gave us something else: re-init
+            if not WEB and (ch != 1 or freq != RATE):  # driver gave us something else: re-init
                 pygame.mixer.quit()
                 pygame.mixer.init(frequency=RATE, size=-16, channels=1, buffer=512)
             pygame.mixer.set_num_channels(8)

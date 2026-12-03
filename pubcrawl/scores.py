@@ -10,23 +10,7 @@ DEFAULT_TABLE = [("BAR", 20000), ("ALE", 15000), ("PUB", 12000), ("TAP", 9000),
                  ("CUP", 2000), ("NAP", 1000)]
 
 
-def _atomic_write(path, obj):
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(obj, f, indent=2)
-        os.replace(tmp, path)
-    except OSError as e:
-        print("save failed:", path, e)
-
-
-def _read(path, default):
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return default
+from .storage import read_json as _read, write_json as _atomic_write
 
 
 class HighScores:

@@ -15,6 +15,8 @@ accidentally starting a game.
 import threading
 import pygame
 
+from .platform_info import WEB
+
 DIR_KEYS = {
     pygame.K_UP: "up", pygame.K_DOWN: "down", pygame.K_LEFT: "left", pygame.K_RIGHT: "right",
     pygame.K_w: "up", pygame.K_s: "down", pygame.K_a: "left", pygame.K_d: "right",
@@ -31,7 +33,7 @@ class CoinInput:
         self._pending = 0
         self.available = False
         self.button = None
-        if not enabled:
+        if not enabled or WEB:
             return
         try:
             import warnings

@@ -10,6 +10,7 @@ import math
 import pygame
 
 from .maze import TILE, COLS, ROWS
+from .platform_info import WEB
 from .sprites import PUNTERS, BONUS_POINTS, BONUS_NAMES
 
 LW, LH = 360, 270                       # logical (pre-scale) resolution, 4:3
@@ -35,7 +36,7 @@ class Display:
     def __init__(self, cfg, force_window=False):
         self.cfg = cfg["display"]
         self.rotate = int(self.cfg["rotate"]) % 360
-        self.fullscreen = self.cfg["fullscreen"] and not force_window
+        self.fullscreen = self.cfg["fullscreen"] and not force_window and not WEB
         self.frame = pygame.Surface((LW, LH))
         self._buf = None
         self._scale = 0
@@ -346,7 +347,7 @@ class OperatorMenu:
             ("ADD TEST CREDIT", lambda: "", None, "test_credit"),
             ("SAVE & EXIT", lambda: "", None, "exit"),
             ("QUIT TO OPERATING SYSTEM", lambda: "", None, "quit"),
-        ]
+        ][: -1 if WEB else None]
 
     def _volume(self, d):
         g = self.a.cfg["game"]

@@ -16,6 +16,7 @@ from .audio import Audio
 from .config import Config
 from .hardware import Input, CoinInput
 from .scores import HighScores, Audit
+from .platform_info import WEB
 
 FPS = 60
 DOT_SCORE, POWER_SCORE = 10, 50
@@ -462,10 +463,18 @@ class Arcade:
             self.coin.close()
             pygame.quit()
 
+    async def run_async(self):
+        """Browser main loop (pygbag): hand control back to the page every frame."""
+        import asyncio
+        while self.running:
+            self.step()
+            self.clock.tick(FPS)
+            await asyncio.sleep(0)
+
     def step(self, events=None):
         """One 60 Hz frame: input -> update -> draw -> present."""
         actions = self.input.process(pygame.event.get() if events is None else events)
-        if self.input.quit_requested:
+        if self.input.quit_requested and not WEB:
             self.running = False
             return
         n = self.coin.poll()

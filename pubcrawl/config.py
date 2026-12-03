@@ -5,9 +5,11 @@ keys fall back to DEFAULTS, so an old/partial file never breaks the game.
 High scores and audit counters live in the *data directory* (``./data`` or the
 ``PUBCRAWL_DATA`` environment variable) so the config can be read-only.
 """
-import json
 import os
 import copy
+
+from .storage import read_json, write_json
+from .platform_info import WEB
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.environ.get("PUBCRAWL_CONFIG", os.path.join(BASE_DIR, "config.json"))
@@ -15,7 +17,7 @@ DATA_DIR = os.environ.get("PUBCRAWL_DATA", os.path.join(BASE_DIR, "data"))
 
 DEFAULTS = {
     "display": {
-        "fullscreen": True,       # False = desktop window (for testing)
+        "fullscreen": not WEB,    # the browser canvas is always windowed       # False = desktop window (for testing)
         "rotate": 0,              # 0/90/180/270: clockwise rotation for vertical monitors
         "window_scale": 3,        # window size multiplier when not fullscreen
         "hide_cursor": True,
@@ -64,23 +66,12 @@ class Config:
         self.load()
 
     def load(self):
-        try:
-            with open(self.path, "r", encoding="utf-8") as f:
-                _merge(self.data, json.load(f))
-        except FileNotFoundError:
-            pass
-        except (ValueError, OSError) as e:
-            print("config: could not read %s (%s); using defaults" % (self.path, e))
+        raw = read_json(self.path, None)
+        if isinstance(raw, dict):
+            _merge(self.data, raw)
 
     def save(self):
-        """Atomic write so a power cut can never leave a half-written file."""
-        try:
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, indent=2)
-            os.replace(tmp, self.path)
-        except OSError as e:
-            print("config: save failed:", e)
+        write_json(self.path, self.data)
 
     def get(self, section, key):
         return self.data[section][key]

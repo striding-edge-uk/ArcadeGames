@@ -126,6 +126,23 @@ or use a USB sound card / DAC hat. Set the in-game volume from the operator menu
 Options) once everything is set up, so pulling the plug can't corrupt the SD card - but keep `data/`
 (scores, credits, audits) on a writable partition, or turn the overlay off when changing settings.
 
+## Play in a browser (WebAssembly)
+
+The same code base also builds to a static web page with [pygbag](https://pypi.org/project/pygbag/):
+
+```bash
+./web/build.sh            # -> build/web_app/build/web/  (index.html + .apk; host on any static site)
+./web/build.sh --serve    # build and serve at http://localhost:8000
+```
+
+* Click the page once to start (browsers block audio until a user gesture). Keys: arrows = move,
+  `5` = insert coin, `1` = start. Hold `1` then U U D D L R for the operator menu.
+* What differs from the cabinet (all handled automatically, see `pubcrawl/platform_info.py`):
+  the main loop is async (`web/main.py`), high scores / credits / audits are stored in the browser's
+  `localStorage` (`pubcrawl/storage.py`), the GPIO coin input and "quit to OS" are disabled, and the
+  canvas is windowed (the page scales it).
+* Sound effects are packed as in-memory WAVs, which works in the browser and on the desktop alike.
+
 ## Wiring notes
 
 > ⚠️ Pi GPIO pins are **3.3 V only**. Never connect a 12 V coin-acceptor signal directly to a GPIO pin.
@@ -192,6 +209,8 @@ main.py              entry point (cabinet / --window / --selftest)
 config.json          operator settings (display, game price, lives, GPIO pin, ...)
 requirements.txt
 pubcrawl/
+  platform_info.py   WEB flag (browser vs. desktop/Pi)
+  storage.py         JSON persistence: files on the Pi, localStorage in the browser
   config.py          load/save settings, data paths
   hardware.py        GPIO coin input + keyboard/encoder input, hidden operator combo
   audio.py           numpy-synthesised sound effects and jingles
@@ -206,6 +225,7 @@ pubcrawl/
 deploy/
   setup_pi.sh        Raspberry Pi OS Lite installer
   pubcrawl.service   systemd unit template
+web/                 browser build: main.py (async entry) + build.sh
 tests/test_game.py   unit tests
 ```
 
