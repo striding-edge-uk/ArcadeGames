@@ -1,0 +1,29 @@
+{
+  "display": {
+    "fullscreen": true,
+    "rotate": 0,
+    "window_scale": 3,
+    "hide_cursor": true
+  },
+  "game": {
+    "lives": 3,
+    "extra_life_at": 10000,
+    "coins_per_credit": 1,
+    "free_play": false,
+    "volume": 7
+  },
+  "hardware": {
+    "use_gpio": true,
+    "coin_gpio_pin": 17,
+    "coin_pulse_ms": 20,
+    "coin_active_low": true,
+    "operator_sequence": ["up", "up", "down", "down", "left", "right"],
+    "debug_keys": false
+  },
+  "attract": {
+    "title_seconds": 6,
+    "demo_seconds": 28,
+    "scores_seconds": 8,
+    "intro_seconds": 8
+  }
+}
