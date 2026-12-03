@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install ffmpeg (sounds are shipped as OGG)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Build (pygbag)
         run: ./web/build.sh
       - name: Make the page work from a sub-path

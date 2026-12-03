@@ -12,10 +12,19 @@ cp -r "$ROOT/pubcrawl" "$APP/pubcrawl"; find "$APP" -name __pycache__ -prune -ex
 python3 -m pip install --quiet pygbag numpy pygame
 # pre-render the sounds so the browser needs no numpy and no start-up synthesis
 SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy PYTHONPATH="$ROOT" python3 -c "from pubcrawl.audio import export_wavs; export_wavs('$APP/pubcrawl/_wav')"
-ls "$APP/pubcrawl/_wav" | wc -l
-if [[ "${1:-}" == "--serve" ]]; then
-  python3 -m pygbag "$APP"
+# pygbag wants OGG for browser audio: convert (needs ffmpeg); otherwise keep WAV and override its check
+PYGBAG_OPTS=""
+if command -v ffmpeg >/dev/null; then
+  for f in "$APP"/pubcrawl/_wav/*.wav; do
+    ffmpeg -loglevel error -y -i "$f" -c:a libvorbis -q:a 4 "${f%.wav}.ogg" && rm "$f"
+  done
 else
-  python3 -m pygbag --build "$APP"
+  echo "ffmpeg not found: shipping WAV sounds"; PYGBAG_OPTS="--disable-sound-format-error"
+fi
+ls "$APP/pubcrawl/_wav"
+if [[ "${1:-}" == "--serve" ]]; then
+  python3 -m pygbag $PYGBAG_OPTS "$APP"
+else
+  python3 -m pygbag $PYGBAG_OPTS --build "$APP"
   echo "Built: $APP/build/web  (upload that folder to any static host)"
 fi

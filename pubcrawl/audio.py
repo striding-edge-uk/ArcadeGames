@@ -157,9 +157,16 @@ def export_wavs(directory=WAV_DIR):
 def _load_prerendered():
     names = ["pickup_a", "pickup_b", "power", "eat", "death", "coin", "bonus", "extralife", "blip",
              "select", "clear", "bell", "start", "loop_normal", "loop_scared", "loop_eyes"]
-    if not os.path.exists(os.path.join(WAV_DIR, "start.wav")):
-        return None
-    return {n: pygame.mixer.Sound(os.path.join(WAV_DIR, n + ".wav")) for n in names}
+    out = {}
+    for n in names:
+        for ext in (".ogg", ".wav"):                 # the web build ships OGG (browser-friendly)
+            path = os.path.join(WAV_DIR, n + ext)
+            if os.path.exists(path):
+                out[n] = pygame.mixer.Sound(path)
+                break
+        else:
+            return None
+    return out
 
 
 class Audio:
