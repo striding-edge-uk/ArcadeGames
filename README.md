@@ -135,8 +135,15 @@ The same code base also builds to a static web page with [pygbag](https://pypi.o
 ./web/build.sh --serve    # build and serve at http://localhost:8000
 ```
 
-* Click the page once to start (browsers block audio until a user gesture). Keys: arrows = move,
-  `5` = insert coin, `1` = start. Hold `1` then U U D D L R for the operator menu.
+* Click/tap the page once to start (browsers block audio until a user gesture).
+* **On a phone:** swipe anywhere to steer (keep dragging to change direction without lifting your
+  finger). Tap the screen to insert a coin, tap again to start. A little d-pad under the maze lights
+  up with the direction the game registered.
+* **Rumble:** on Android (Chrome), the phone vibrates like a heartbeat as punters approach - faster
+  and stronger the closer they get - with a thump when you're caught. iOS Safari has no vibration
+  API, so it's skipped there. Toggle it in the operator menu (`game.vibration` in the config).
+* Keyboard still works: arrows = move, `5` = coin, `1` = start; hold `1` then U U D D L R for the
+  operator menu. Try the touch UI on a desktop with `python3 main.py --window --touch` (mouse drag = swipe).
 * What differs from the cabinet (all handled automatically, see `pubcrawl/platform_info.py`):
   the main loop is async (`web/main.py`), high scores / credits / audits are stored in the browser's
   `localStorage` (`pubcrawl/storage.py`), the GPIO coin input and "quit to OS" are disabled, and the
@@ -210,6 +217,8 @@ config.json          operator settings (display, game price, lives, GPIO pin, ..
 requirements.txt
 pubcrawl/
   platform_info.py   WEB flag (browser vs. desktop/Pi)
+  touch.py           swipe controls + d-pad strip
+  haptics.py         proximity vibration
   storage.py         JSON persistence: files on the Pi, localStorage in the browser
   config.py          load/save settings, data paths
   hardware.py        GPIO coin input + keyboard/encoder input, hidden operator combo

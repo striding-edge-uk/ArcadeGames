@@ -16,6 +16,8 @@ from .audio import Audio
 from .config import Config
 from .hardware import Input, CoinInput
 from .scores import HighScores, Audit
+from .touch import TouchControls
+from .haptics import Haptics
 from .platform_info import WEB
 
 FPS = 60
@@ -376,6 +378,8 @@ class Arcade:
         self.coin = CoinInput(hw["coin_gpio_pin"], hw["coin_pulse_ms"], hw["coin_active_low"],
                               enabled=hw["use_gpio"] and not headless)
         self.clock = pygame.time.Clock()
+        self.touch = TouchControls(self.display) if self.display.touch else None
+        self.haptics = Haptics(self.cfg)
         self.running = True
         self.credits = int(self.audit["credits"])
         self.partial = int(self.audit["partial"])   # coins towards the next credit
@@ -473,7 +477,10 @@ class Arcade:
 
     def step(self, events=None):
         """One 60 Hz frame: input -> update -> draw -> present."""
-        actions = self.input.process(pygame.event.get() if events is None else events)
+        events = pygame.event.get() if events is None else events
+        actions = self.input.process(events)
+        if self.touch:
+            self.touch.process(events, self)
         if self.input.quit_requested and not WEB:
             self.running = False
             return
@@ -491,6 +498,8 @@ class Arcade:
         self.t += 1
         getattr(self, "_update_" + self.state)(actions)
         self._draw()
+        if self.touch:
+            self.touch.draw(self.display.full, self, self.tick)
         self.display.present()
 
     # ------------------------------------------------------------ per-state updates
@@ -520,6 +529,7 @@ class Arcade:
             if self.want_t == 0:
                 self.want_name = None
         s.update(self.want_name)
+        self.haptics.update(s)
         if s.finished:
             self.audit.bump("total_score", s.score)
             if self.scores.qualifies(s.score):

@@ -88,6 +88,17 @@ class Input:
         """Programmatic input (used by tests / self-test)."""
         self.pressed.append(action)
 
+    def press_dir(self, d):
+        """Direction pressed by something other than the keyboard (touch swipe)."""
+        if d in self.dir_stack:
+            self.dir_stack.remove(d)
+        self.dir_stack.append(d)
+        self.pressed.append(d)
+
+    def release_dir(self, d):
+        if d in self.dir_stack:
+            self.dir_stack.remove(d)
+
     def process(self, events):
         self.pressed = []
         self.operator_requested = False

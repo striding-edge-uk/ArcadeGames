@@ -21,6 +21,7 @@ DEFAULTS = {
         "rotate": 0,              # 0/90/180/270: clockwise rotation for vertical monitors
         "window_scale": 3,        # window size multiplier when not fullscreen
         "hide_cursor": True,
+        "touch": False,           # on-screen touch strip + swipe controls (always on in the browser build)
     },
     "game": {
         "lives": 3,               # lives per game
@@ -28,6 +29,7 @@ DEFAULTS = {
         "coins_per_credit": 1,    # game price
         "free_play": False,
         "volume": 7,              # 0..10
+        "vibration": True,        # phone rumble as punters approach (browser build on Android)
     },
     "hardware": {
         "use_gpio": True,         # try to read the coin acceptor from GPIO

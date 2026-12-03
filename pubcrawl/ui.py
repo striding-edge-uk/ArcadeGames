@@ -37,7 +37,11 @@ class Display:
         self.cfg = cfg["display"]
         self.rotate = int(self.cfg["rotate"]) % 360
         self.fullscreen = self.cfg["fullscreen"] and not force_window and not WEB
-        self.frame = pygame.Surface((LW, LH))
+        self.touch = bool(self.cfg.get("touch"))
+        self.strip = 60 if self.touch else 0             # control strip under the game
+        self.full = pygame.Surface((LW, LH + self.strip))
+        self.frame = self.full.subsurface((0, 0, LW, LH))   # the game draws here
+        self._off = (0, 0)
         self._buf = None
         self._scale = 0
         self._open()
@@ -45,7 +49,8 @@ class Display:
             pygame.mouse.set_visible(False)
 
     def _logical_size(self):
-        return (LH, LW) if self.rotate in (90, 270) else (LW, LH)
+        h = LH + self.strip
+        return (h, LW) if self.rotate in (90, 270) else (LW, h)
 
     def _open(self):
         w, h = self._logical_size()
@@ -70,7 +75,7 @@ class Display:
         return max(1, min(screen_w // w, screen_h // h))
 
     def present(self):
-        img = self.frame
+        img = self.full
         if self.rotate:
             img = pygame.transform.rotate(img, -self.rotate)   # clockwise
         w, h = img.get_size()
@@ -81,8 +86,14 @@ class Display:
             self.screen.fill((0, 0, 0))
             self._buf = pygame.Surface((w * scale, h * scale))
         pygame.transform.scale(img, (w * scale, h * scale), self._buf)
-        self.screen.blit(self._buf, ((sw - w * scale) // 2, (sh - h * scale) // 2))
+        self._off = ((sw - w * scale) // 2, (sh - h * scale) // 2)
+        self.screen.blit(self._buf, self._off)
         pygame.display.flip()
+
+    def to_logical(self, pos):
+        """Screen pixel -> logical game pixel (touch input; rotation 0 only)."""
+        sc = max(1, self._scale)
+        return ((pos[0] - self._off[0]) / sc, (pos[1] - self._off[1]) / sc)
 
 
 # ======================================================================= text
@@ -335,6 +346,8 @@ class OperatorMenu:
             ("EXTRA LIFE AT", lambda: "OFF" if not g["extra_life_at"] else str(g["extra_life_at"]),
              lambda d: g.__setitem__("extra_life_at", max(0, min(100000, g["extra_life_at"] + 5000 * d))), None),
             ("VOLUME", lambda: "%d/10" % g["volume"], self._volume, None),
+            ("VIBRATION", lambda: "ON" if g["vibration"] else "OFF",
+             lambda d: g.__setitem__("vibration", not g["vibration"]), None),
             ("SCREEN ROTATION", lambda: "%d DEG" % a.display.rotate,
              lambda d: a.display.set_rotation(a.display.rotate + 90 * d), None),
             ("COINS INSERTED", lambda: str(a.audit["coins"]), None, None),

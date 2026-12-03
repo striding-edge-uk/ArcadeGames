@@ -285,3 +285,76 @@ class CabinetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TouchHapticsTests(unittest.TestCase):
+    def _arcade(self):
+        cfg = Config()
+        cfg["display"]["touch"] = True
+        cfg["display"]["window_scale"] = 2
+        return Arcade(cfg, window=True, headless=True)
+
+    @staticmethod
+    def _drag(a, pts):
+        ev = pygame.event
+        a.step([ev.Event(pygame.MOUSEBUTTONDOWN, pos=pts[0], button=1)])
+        for p in pts[1:]:
+            a.step([ev.Event(pygame.MOUSEMOTION, pos=p, buttons=(1, 0, 0), rel=(0, 0))])
+        return ev
+
+    def test_swipe_steers_and_redirects_without_lifting(self):
+        a = self._arcade()
+        a.credits = 1
+        a.start_game()
+        a.step([])                                               # present once so the scale is known
+        ev = self._drag(a, [(300, 300), (340, 300)])            # swipe right
+        self.assertEqual(a.input.direction, "right")
+        a.step([ev.Event(pygame.MOUSEMOTION, pos=(340, 340), buttons=(1, 0, 0), rel=(0, 0))])
+        self.assertEqual(a.input.direction, "down")              # same touch, new direction
+        a.step([ev.Event(pygame.MOUSEBUTTONUP, pos=(340, 340), button=1)])
+        self.assertIsNone(a.input.direction)
+
+    def test_tap_inserts_coin_then_starts(self):
+        a = self._arcade()
+        a.credits = a.partial = 0
+        a.cfg["game"]["free_play"] = False
+        a.cfg["game"]["coins_per_credit"] = 1
+        ev = pygame.event
+        a.step([])
+        for _ in range(2):
+            a.step([ev.Event(pygame.MOUSEBUTTONDOWN, pos=(300, 300), button=1)])
+            a.step([ev.Event(pygame.MOUSEBUTTONUP, pos=(300, 300), button=1)])
+            if _ == 0:
+                self.assertEqual(a.credits, 1)
+        self.assertEqual(a.state, "game")
+
+    def test_screen_to_logical(self):
+        a = self._arcade()
+        a.step([])
+        self.assertEqual(a.display.to_logical((200, 100)), (100.0, 50.0))   # window scale 2
+
+    def test_vibration_builds_as_punters_approach(self):
+        a = self._arcade()
+        a.credits = 1
+        a.start_game()
+        s = a.session
+        s.phase = "play"
+        pl = s.player
+        pulses = {}
+        for dist in (150, 60, 12):
+            a.haptics.log.clear()
+            a.haptics.last = -999
+            s.tick = 1000
+            for p in s.punters:
+                p.state = "active"
+                p.x, p.y = pl.x + 1000, pl.y
+            s.punters[0].x = pl.x + dist
+            s.punters[0].y = pl.y
+            a.haptics.update(s)
+            pulses[dist] = list(a.haptics.log)
+        self.assertEqual(pulses[150], [])                         # out of range: silent
+        self.assertGreater(pulses[12][0], pulses[60][0])          # closer = stronger pulse
+        a.cfg["game"]["vibration"] = False
+        a.haptics.log.clear(); a.haptics.last = -999
+        a.haptics.update(s)
+        self.assertEqual(a.haptics.log, [])

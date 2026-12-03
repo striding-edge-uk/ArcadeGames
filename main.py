@@ -18,6 +18,7 @@ def main():
     ap.add_argument("--scale", type=int, help="window scale (with --window)")
     ap.add_argument("--rotate", type=int, choices=(0, 90, 180, 270), help="screen rotation override")
     ap.add_argument("--debug-keys", action="store_true", help="Esc quits, F2 = operator menu")
+    ap.add_argument("--touch", action="store_true", help="enable the swipe / touch strip (mouse works too)")
     ap.add_argument("--selftest", type=int, metavar="FRAMES",
                     help="headless smoke test: run N frames of scripted play and exit")
     args = ap.parse_args()
@@ -36,6 +37,8 @@ def main():
     cfg = Config()
     if args.debug_keys or args.window:
         cfg["hardware"]["debug_keys"] = True
+    if args.touch:
+        cfg["display"]["touch"] = True
     game = Arcade(cfg, window=args.window or bool(args.selftest), scale=args.scale,
                   rotate=args.rotate, headless=bool(args.selftest))
     if args.selftest:

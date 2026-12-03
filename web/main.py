@@ -7,7 +7,7 @@
 
 Same game code as the cabinet; only this async loop, localStorage persistence and the
 WAV-based audio differ.  Build with web/build.sh.
-Keys: arrows = move, 5 = insert coin, 1 = start (hold 1 + U U D D L R = operator menu).
+Touch: swipe to steer, tap to insert coin / start.  Keys: arrows = move, 5 = insert coin, 1 = start (hold 1 + U U D D L R = operator menu).
 """
 import asyncio
 import os
@@ -21,7 +21,8 @@ from pubcrawl.game import Arcade  # noqa: E402
 
 async def main():
     cfg = Config()
-    cfg["display"]["window_scale"] = 2          # 720x540 canvas; the page scales it to fit
+    cfg["display"]["touch"] = True              # swipe controls + d-pad strip + vibration
+    cfg["display"]["window_scale"] = 2          # 720x660 canvas; the page scales it to fit
     cfg["hardware"]["debug_keys"] = False
     game = Arcade(cfg, window=True, headless=True)
     await game.run_async()
